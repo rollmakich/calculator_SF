@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Мышь — Калькулятор закупки ткани</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px;color:#1a1a1a;background:#f5f4f0;min-height:100vh}
+.header{background:#1a1a1a;color:#fff;padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:16px;font-weight:500;letter-spacing:.02em}
+.header span{font-size:12px;opacity:.5}
+.app{max-width:820px;margin:0 auto;padding:1.25rem 1rem}
+.tabs{display:flex;gap:0;border-bottom:1px solid #ddd;margin-bottom:1.25rem;background:#fff;border-radius:10px 10px 0 0;overflow:hidden}
+.tab{padding:.65rem 1.4rem;font-size:13px;font-weight:500;cursor:pointer;color:#888;border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .15s}
+.tab.active{color:#1a1a1a;border-bottom-color:#1a1a1a}
+.pane{display:none}.pane.active{display:block}
+.card{background:#fff;border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:1rem;border:1px solid #e8e8e5}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px}
+@media(max-width:600px){.row2,.row3,.row4{grid-template-columns:1fr 1fr}.row4{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.row2,.row3{grid-template-columns:1fr}.row4{grid-template-columns:1fr 1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.07em}
+select,input{height:38px;padding:0 10px;border:1px solid #ddd;border-radius:8px;background:#fff;color:#1a1a1a;font-size:14px;font-family:inherit;width:100%;transition:border-color .15s}
+select:focus,input:focus{outline:none;border-color:#1a1a1a}
+.sec{font-size:11px;font-weight:600;color:#aaa;text-transform:uppercase;letter-spacing:.07em;margin-bottom:.6rem}
+.divider{height:1px;background:#f0ede8;margin:.9rem 0}
+.result-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-top:.75rem}
+@media(max-width:600px){.result-grid{grid-template-columns:1fr 1fr}}
+.rcard{background:#f5f4f0;border-radius:8px;padding:.75rem 1rem;border:1px solid #e8e8e5}
+.rcard.accent{background:#E1F5EE;border-color:#9FE1CB}
+.rcard-label{font-size:11px;color:#888;margin-bottom:.2rem}
+.rcard-val{font-size:20px;font-weight:600;color:#1a1a1a}
+.rcard.accent .rcard-val{color:#0F6E56}
+.rcard-note{font-size:11px;color:#aaa;margin-top:.15rem}
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px}
+.q-premium{background:#EAF3DE;color:#3B6D11}
+.q-penye{background:#E6F1FB;color:#185FA5}
+.q-karde{background:#FAEEDA;color:#854F0B}
+.q-oe{background:#FCEBEB;color:#A32D2D}
+.pay-nds{background:#E6F1FB;color:#185FA5}
+.pay-both{background:#FAEEDA;color:#854F0B}
+.pay-undef{background:#f0ede8;color:#888}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.75rem}
+.pill{padding:3px 11px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid #ddd;background:#fff;color:#888;transition:all .12s}
+.pill.on{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.tbl-wrap{overflow-x:auto;border:1px solid #e8e8e5;border-radius:10px}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th{font-size:11px;font-weight:600;color:#888;text-align:left;padding:8px 10px;border-bottom:1px solid #e8e8e5;background:#f9f8f5;cursor:pointer;white-space:nowrap;user-select:none}
+th:hover{color:#1a1a1a}
+th.sa::after{content:" ↑"}th.sd::after{content:" ↓"}
+td{padding:7px 10px;border-bottom:1px solid #f0ede8;font-size:13px}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#faf9f7}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:12px;color:#aaa;margin-top:.75rem;padding:.6rem .8rem;background:#f9f8f5;border-radius:8px}
+.hidden-markup{font-size:12px;color:#bbb;margin-top:.5rem}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🐭 Мышь — Закупка ткани</h1>
+  <span>v1.0</span>
+</div>
+<div class="app">
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('calc')">Калькулятор заказа</div>
+  <div class="tab" onclick="switchTab('base')">База тканей</div>
+</div>
+
+<!-- CALC -->
+<div class="pane active" id="pane-calc">
+<div class="card">
+  <div class="sec">Изделие</div>
+  <div class="row3">
+    <div class="field">
+      <label>Тип изделия</label>
+      <select id="item-type" onchange="onItemChange()">
+        <option value="">— выбрать —</option>
+        <optgroup label="Верх">
+          <option value="0.8">Футболка оверсайз</option>
+          <option value="0.65">Футболка стандарт</option>
+          <option value="1.3">Худи / свитшот</option>
+          <option value="1.1">Лонгслив</option>
+          <option value="0.5">Топ</option>
+          <option value="0.7">Двойной топ</option>
+        </optgroup>
+        <optgroup label="Низ">
+          <option value="1.5">Джоггеры / брюки</option>
+          <option value="1.2">Шорты</option>
+          <option value="0.9">Юбка миди</option>
+        </optgroup>
+        <optgroup label="Комплект">
+          <option value="2.3">Костюм (худи + джоггеры)</option>
+          <option value="1.8">Костюм (топ + шорты)</option>
+        </optgroup>
+        <option value="custom">✏ Свой расход</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Расход ткани на изделие, м</label>
+      <input type="number" id="consumption" value="0.8" min="0.1" step="0.05" oninput="recalc()">
+    </div>
+    <div class="field">
+      <label>Количество изделий, шт</label>
+      <input type="number" id="qty" value="50" min="1" oninput="recalc()">
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="sec">Ткань</div>
+  <div class="row2" style="margin-bottom:12px">
+    <div class="field">
+      <label>Поставщик</label>
+      <select id="sel-sup" onchange="fillFabric()">
+        <option value="">— выбрать —</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Наименование ткани</label>
+      <select id="sel-fab" onchange="onFabPick()">
+        <option value="">— выбрать —</option>
+      </select>
+    </div>
+  </div>
+  <div class="row3">
+    <div class="field">
+      <label>$/кг (из прайса)</label>
+      <input type="number" id="price-kg" placeholder="напр. 8.3" step="0.1" oninput="recalc()">
+    </div>
+    <div class="field">
+      <label>Метров в 1 кг</label>
+      <input type="number" id="m-per-kg" placeholder="напр. 2.2" step="0.05" oninput="recalc()">
+    </div>
+    <div class="field">
+      <label>Курс $/₽</label>
+      <input type="number" id="rate" value="90" step="0.5" oninput="recalc()">
+    </div>
+  </div>
+</div>
+
+<div class="card" id="result-block" style="display:none">
+  <div class="sec">Результат расчёта</div>
+  <div class="result-grid" id="result-grid"></div>
+  <div class="note" id="result-detail"></div>
+  <div class="hidden-markup">Наценка за услугу включена · не отображается клиенту</div>
+</div>
+</div>
+
+<!-- BASE -->
+<div class="pane" id="pane-base">
+<div class="card" style="padding-bottom:.5rem">
+  <div class="filters" id="f-sup"></div>
+  <div class="filters" id="f-type"></div>
+</div>
+<div class="tbl-wrap">
+  <table>
+    <thead><tr>
+      <th data-c="sup">Поставщик</th>
+      <th data-c="name">Наименование</th>
+      <th data-c="quality">Качество</th>
+      <th data-c="price_kg" class="num">$/кг</th>
+      <th data-c="m_per_kg" class="num">м/кг</th>
+      <th data-c="pm" class="num">$/м</th>
+      <th data-c="payment">Оплата</th>
+    </tr></thead>
+    <tbody id="base-tbody"></tbody>
+  </table>
+</div>
+</div>
+</div>
+
+<script>
+const MARKUP=0.10;
+const DB=[
+  {sup:"Реха-2",name:"Футер 2х нитка 30/30",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:8.3,m_per_kg:2.2,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 2х нитка 30/150",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:7.3,m_per_kg:2.2,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 2х нитка диагональ 30/150",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:7.3,m_per_kg:2.2,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 2х нитка Open-end 30/150",type:"Футер 2-нитка",quality:"Open-end",price_kg:6.5,m_per_kg:2.2,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 3х нитка диагональ 30/70/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.5,m_per_kg:1.6,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 3х нитка микроначес 30/70/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:6.7,m_per_kg:1.6,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 3х нитка начес 30/70/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:6.4,m_per_kg:1.6,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 3х нитка диагональ 100%ХБ 30/20/20",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.7,m_per_kg:1.15,payment:"НДС"},
+  {sup:"Реха-2",name:"Футер 3х нитка диагональ 100%ХБ 30/20/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:9.5,m_per_kg:1.1,payment:"НДС"},
+  {sup:"Реха-2",name:"Double Face 30/70/30",type:"Прочее",quality:"Компакт пенье",price_kg:8.5,m_per_kg:1.6,payment:"НДС"},
+  {sup:"Реха-2",name:"Кулирная гладь 30/1 (190гр)",type:"Кулирка",quality:"Компакт пенье",price_kg:8.3,m_per_kg:2.8,payment:"НДС"},
+  {sup:"Реха-2",name:"Кулирная гладь 30/1 (220гр)",type:"Кулирка",quality:"Компакт пенье",price_kg:8.5,m_per_kg:2.5,payment:"НДС"},
+  {sup:"Реха-2",name:"Кулирная гладь 24/1",type:"Кулирка",quality:"Компакт пенье",price_kg:8.5,m_per_kg:2.1,payment:"НДС"},
+  {sup:"Реха-2",name:"Кулирная гладь 30/2",type:"Кулирка",quality:"Компакт пенье",price_kg:8.2,m_per_kg:2.3,payment:"НДС"},
+  {sup:"Реха-2",name:"Кулирная гладь 24/2",type:"Кулирка",quality:"Компакт пенье",price_kg:8.2,m_per_kg:1.9,payment:"НДС"},
+  {sup:"Vega Teks",name:"Футер 2х нитка компакт пенье 30/30",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:8.2,m_per_kg:2.2,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 2х нитка компакт пенье nike 30/100",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:8.0,m_per_kg:2.4,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 2х нитка пенье 30/150",type:"Футер 2-нитка",quality:"Пенье",price_kg:7.2,m_per_kg:2.4,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 2х нитка карде/ринг 30/150",type:"Футер 2-нитка",quality:"Карде/Ринг",price_kg:6.6,m_per_kg:2.4,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 2х нитка пике 100%ХБ",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:8.8,m_per_kg:2.0,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка компакт пенье начес",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.8,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка пенье начес",type:"Футер 3-нитка",quality:"Пенье",price_kg:7.4,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка карде/ринг начес",type:"Футер 3-нитка",quality:"Карде/Ринг",price_kg:6.8,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка бархат+микроначес",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.4,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка бархат (без начеса)",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.2,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка петля компакт пенье",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.6,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка диагональ компакт пенье",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.6,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка диагональ 400гр",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.0,m_per_kg:1.2,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер 3х нитка 100%ХБ диагональ 400гр",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.8,m_per_kg:1.2,payment:"НДС / Нал +13%"},
+  {sup:"Vega Teks",name:"Футер барашек (интерсофт)",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:8.4,m_per_kg:1.6,payment:"НДС / Нал +13%"},
+  {sup:"Ataman",name:"Кулирка К.пенье 30/1 (190-200гр)",type:"Кулирка",quality:"Компакт пенье",price_kg:7.6,m_per_kg:2.65,payment:"Уточнить"},
+  {sup:"Ataman",name:"Кулирка К.пенье 30/1 (230-240гр)",type:"Кулирка",quality:"Компакт пенье",price_kg:7.9,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Кулирка К.пенье 30/2",type:"Кулирка",quality:"Компакт пенье",price_kg:8.2,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 2х нитка петля 30/30",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:7.7,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 2х нитка OE 30/150",type:"Футер 2-нитка",quality:"Open-end",price_kg:6.1,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 2х нитка петля 30/150",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:7.1,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 2х нитка диагональ 30/150",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:7.4,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 3х нитка петля 30/70/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.1,m_per_kg:1.6,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 3х нитка диагональ 30/70/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.6,m_per_kg:1.5,payment:"Уточнить"},
+  {sup:"Ataman",name:"Футер 3х нитка Ёлочка 30/30/10",type:"Футер 3-нитка",quality:"Компакт пенье",price_kg:7.6,m_per_kg:1.68,payment:"Уточнить"},
+  {sup:"Ataman",name:"Рибана К.пенье 30/1",type:"Рибана/Кашкорсе",quality:"Компакт пенье",price_kg:8.1,m_per_kg:2.35,payment:"Уточнить"},
+  {sup:"Ataman",name:"Кашкорсе К.пенье 30/1",type:"Рибана/Кашкорсе",quality:"Компакт пенье",price_kg:8.1,m_per_kg:2.6,payment:"Уточнить"},
+  {sup:"Ataman",name:"Кашкорсе 30/2",type:"Рибана/Кашкорсе",quality:"Компакт пенье",price_kg:8.1,m_per_kg:2.3,payment:"Уточнить"},
+  {sup:"Ataman",name:"Кашкорсе OE 30/1",type:"Рибана/Кашкорсе",quality:"Open-end",price_kg:7.0,m_per_kg:2.6,payment:"Уточнить"},
+  {sup:"Иво-Фабрикс",name:"Футер 2х нитка (с НДС)",type:"Футер 2-нитка",quality:"Компакт пенье",price_kg:8.7,m_per_kg:2.3,payment:"НДС"},
+];
+
+const qc={"Компакт пенье":"badge q-premium","Пенье":"badge q-penye","Карде/Ринг":"badge q-karde","Open-end":"badge q-oe"};
+const pc={"НДС":"badge pay-nds","НДС / Нал +13%":"badge pay-both","Уточнить":"badge pay-undef"};
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(el=>{el.classList.toggle('active',el.textContent.includes(t==='calc'?'Калькул':'База'))});
+  document.querySelectorAll('.pane').forEach(p=>{p.classList.toggle('active',p.id==='pane-'+t)});
+  if(t==='base') renderBase();
+}
+
+const sups=[...new Set(DB.map(r=>r.sup))];
+const selSup=document.getElementById('sel-sup');
+sups.forEach(s=>{const o=document.createElement('option');o.value=s;o.textContent=s;selSup.appendChild(o);});
+
+function fillFabric(){
+  const s=document.getElementById('sel-sup').value;
+  const sel=document.getElementById('sel-fab');
+  sel.innerHTML='<option value="">— выбрать —</option>';
+  if(!s){recalc();return;}
+  DB.filter(r=>r.sup===s).forEach(r=>{
+    const o=document.createElement('option');
+    o.value=JSON.stringify({p:r.price_kg,m:r.m_per_kg});
+    o.textContent=r.name;
+    sel.appendChild(o);
+  });
+  recalc();
+}
+
+function onFabPick(){
+  const v=document.getElementById('sel-fab').value;
+  if(!v)return;
+  const d=JSON.parse(v);
+  document.getElementById('price-kg').value=d.p;
+  document.getElementById('m-per-kg').value=d.m;
+  recalc();
+}
+
+function onItemChange(){
+  const v=document.getElementById('item-type').value;
+  if(v&&v!=='custom') document.getElementById('consumption').value=v;
+  recalc();
+}
+
+function fmt(n){return n.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g,' ');}
+
+function recalc(){
+  const pkg=parseFloat(document.getElementById('price-kg').value);
+  const mpk=parseFloat(document.getElementById('m-per-kg').value);
+  const cons=parseFloat(document.getElementById('consumption').value)||0.8;
+  const qty=parseInt(document.getElementById('qty').value)||1;
+  const rate=parseFloat(document.getElementById('rate').value)||90;
+  if(!pkg||!mpk){document.getElementById('result-block').style.display='none';return;}
+  const pm=pkg/mpk;
+  const pm_m=pm*(1+MARKUP);
+  const per_item=pm_m*cons;
+  const total_m=cons*qty;
+  const total_kg=total_m/mpk;
+  const total_cost=per_item*qty;
+  document.getElementById('result-block').style.display='block';
+  document.getElementById('result-grid').innerHTML=`
+    <div class="rcard"><div class="rcard-label">$/м (закупка)</div><div class="rcard-val">$${pm.toFixed(2)}</div><div class="rcard-note">себестоимость метра</div></div>
+    <div class="rcard accent"><div class="rcard-label">1 изделие</div><div class="rcard-val">$${per_item.toFixed(2)}</div><div class="rcard-note">${fmt(per_item*rate)} ₽ · расход ${cons} м</div></div>
+    <div class="rcard accent"><div class="rcard-label">Итого ${qty} шт</div><div class="rcard-val">$${total_cost.toFixed(2)}</div><div class="rcard-note">${fmt(total_cost*rate)} ₽</div></div>
+    <div class="rcard"><div class="rcard-label">Ткань на закуп</div><div class="rcard-val">${total_m.toFixed(1)} м</div><div class="rcard-note">≈ ${total_kg.toFixed(1)} кг</div></div>
+  `;
+  document.getElementById('result-detail').textContent=`Ткань: ${total_m.toFixed(1)} м × $${pm.toFixed(2)}/м = $${(total_m*pm).toFixed(2)} (закупка без наценки). С наценкой 10% — $${total_cost.toFixed(2)} / ${fmt(total_cost*rate)} ₽`;
+}
+
+let bSort=null,bDir=1,bSup='',bType='';
+function renderBase(){
+  const sups=[...new Set(DB.map(r=>r.sup))];
+  const types=[...new Set(DB.map(r=>r.type))];
+  document.getElementById('f-sup').innerHTML='<span class="pill on" onclick="bF(\'sup\',\'\',this)">Все</span>'+sups.map(s=>`<span class="pill" onclick="bF('sup','${s}',this)">${s}</span>`).join('');
+  document.getElementById('f-type').innerHTML='<span class="pill on" onclick="bF(\'type\',\'\',this)">Все типы</span>'+types.map(t=>`<span class="pill" onclick="bF('type','${t}',this)">${t}</span>`).join('');
+  bTable();
+}
+function bF(dim,val,el){
+  if(dim==='sup')bSup=val;else bType=val;
+  el.closest('.filters').querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  bTable();
+}
+function bTable(){
+  let data=DB.filter(r=>(bSup?r.sup===bSup:true)&&(bType?r.type===bType:true));
+  if(bSort){data.sort((a,b)=>{
+    let va=bSort==='pm'?a.price_kg/a.m_per_kg:a[bSort];
+    let vb=bSort==='pm'?b.price_kg/b.m_per_kg:b[bSort];
+    return bDir*(typeof va==='string'?va.localeCompare(vb):va-vb);
+  });}
+  document.getElementById('base-tbody').innerHTML=data.map(r=>{
+    const pm=r.price_kg/r.m_per_kg;
+    return`<tr><td>${r.sup}</td><td>${r.name}</td><td><span class="${qc[r.quality]||'badge q-karde'}">${r.quality}</span></td><td class="num">${r.price_kg.toFixed(2)}</td><td class="num">${r.m_per_kg.toFixed(2)}</td><td class="num"><b>$${pm.toFixed(2)}</b></td><td><span class="${pc[r.payment]||'badge pay-undef'}">${r.payment}</span></td></tr>`;
+  }).join('')||'<tr><td colspan="7" style="text-align:center;padding:1.5rem;color:#aaa">Нет данных</td></tr>';
+}
+document.querySelectorAll('th[data-c]').forEach(th=>{
+  th.addEventListener('click',function(){
+    const c=this.dataset.c;
+    if(bSort===c)bDir*=-1;else{bSort=c;bDir=1;}
+    document.querySelectorAll('th[data-c]').forEach(t=>{t.classList.remove('sa','sd');});
+    this.classList.add(bDir===1?'sa':'sd');
+    bTable();
+  });
+});
+</script>
+</body>
+</html>
